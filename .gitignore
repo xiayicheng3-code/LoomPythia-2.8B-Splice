@@ -1,0 +1,17 @@
+# Python & bytecode
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Model checkpoints, safetensors, datasets & logs (host weights on Hugging Face)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+artifacts/
+data/
+logs/
+*.log
+.DS_Store
