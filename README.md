@@ -100,7 +100,6 @@ All modes produce mathematically equivalent logits (`max|dLogit| = 0.0` on CPU; 
 - Released under **Apache-2.0**.
 - Built on [`Caiyun-AI/LoomPythia-2.8B`](https://huggingface.co/Caiyun-AI/LoomPythia-2.8B) (*LoomFormer*, [arXiv:2611.30634](https://arxiv.org/abs/2611.30634)) and builds on ideas from:
   - **Tensor Product Attention (TPA)** — Zhang et al., NeurIPS 2025 ([arXiv:2501.06425](https://arxiv.org/abs/2501.06425))
-  - **Block-Recurrent Transformers** — Hutchins et al., NeurIPS 2022 ([arXiv:2203.07852](https://arxiv.org/abs/2203.07852) · [Google Research](https://research.google/pubs/block-recurrent-transformers/))
   - **The Recurrent Transformer** — Oncescu et al., 2026 ([arXiv:2604.21215](https://arxiv.org/abs/2604.21215))
   - **YOCO (You Only Cache Once)** — Sun et al., NeurIPS 2024 ([arXiv:2405.05254](https://arxiv.org/abs/2405.05254))
   - **HySparse & HySparse2** — Gao, Wei et al., 2026 ([arXiv:2602.03560](https://arxiv.org/abs/2602.03560), [arXiv:2609.26368](https://arxiv.org/abs/2609.26368))
