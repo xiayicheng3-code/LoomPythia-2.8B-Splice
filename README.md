@@ -4,6 +4,9 @@
 
 - **Weights (Hugging Face):** [`YichengXia/LoomPythia-2.8B-Splice`](https://huggingface.co/YichengXia/LoomPythia-2.8B-Splice)
 - **Full Technical Report:** [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md)
+- **Interactive Quickstart Notebooks (One-Click, Zero Setup):**
+  - **GPU (`16.65x` factors + Triton SRAM, T4 `fp16` / L4–H100 `bf16`):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/xiayicheng3-code/LoomPythia-2.8B-Splice/blob/main/notebooks/quickstart_demo.ipynb) [![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/xiayicheng3-code/LoomPythia-2.8B-Splice/blob/main/notebooks/quickstart_demo.ipynb)
+  - **Zero-Queue CPU (pre-expanded `4.00x` 4:1 GQA for fast CPU decode):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/xiayicheng3-code/LoomPythia-2.8B-Splice/blob/main/notebooks/quickstart_cpu_demo.ipynb) [![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/xiayicheng3-code/LoomPythia-2.8B-Splice/blob/main/notebooks/quickstart_cpu_demo.ipynb)
 
 ---
 
@@ -58,6 +61,10 @@ LoomPythia-2.8B-Splice/
 ├── README.md                              # Project overview & quickstart
 ├── TECHNICAL_REPORT.md                    # Full scientific report, ablations, & kernel benchmarks
 ├── figures/                               # Publication figures (T=2048 recovery, H100/L4 kernels)
+├── notebooks/                             # One-click Colab / Kaggle GPU & zero-queue CPU quickstart demos
+│   ├── quickstart_demo.ipynb              # GPU demo (16.65x factor cache + Triton SRAM, T4 fp16 / bf16)
+│   └── quickstart_cpu_demo.ipynb          # Zero-queue CPU demo (pre-expanded 4.00x GQA for fast CPU decode)
+├── space/                                 # Ready-to-deploy Gradio ZeroGPU / local web demo (app.py)
 ├── modeling/                              # Standalone HuggingFace trust_remote_code implementation
 │   ├── configuration_loompythia_tpa.py    # LoomPythiaTPAConfig
 │   ├── modeling_loompythia_tpa.py         # LoomPythiaTPAForCausalLM & tunable LoomPythiaTPACache

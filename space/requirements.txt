@@ -1,0 +1,5 @@
+torch>=2.4.0
+transformers>=4.45.0
+safetensors>=0.4.3
+accelerate>=0.34.0
+triton>=3.0.0
