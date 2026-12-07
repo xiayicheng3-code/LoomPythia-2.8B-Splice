@@ -116,7 +116,7 @@ Evaluated head-to-head via `lm-evaluation-harness` (`v0.4.13`, `bfloat16`, zero-
 
 ![Standard 0-shot downstream benchmarks and T=4096/8192 extrapolation (Raw vs. Proper YaRN)](figures/splice_0shot_and_longctx.png)
 
-*Figure 2: (Left) Head-to-head 0-shot accuracy across 8 standard downstream benchmarks (`39,160` examples, BF16). (Right) Held-out `t >= 128` loss and chunk-0 passkey retrieval at `T = 4096` and `T = 8192` under raw RoPE (`s = 1`) and proper partial-RoPE YaRN (`s = 2 / 4`).*
+*Figure 2: (Left) Head-to-head 0-shot accuracy across 8 standard downstream benchmarks (`39,160` examples, BF16). (Right) Position-binned `T = 8,192` cross-entropy loss across `128–1K`, `1K–2K`, `2K–4K`, and `4K–8K` under raw RoPE (`s = 1`) and proper partial-RoPE YaRN (`s = 4`), highlighting Base's raw-RoPE collapse (`2.07` nats, `0%` passkey) and the YaRN `4K–8K` crossover (`1.30` Base vs. `1.38` Splice, both `100%` passkey).*
 
 | Benchmark (`0-shot`, BF16) | Metric | Examples | Full LoomPythia-2.8B (`1x` KV) | **LoomPythia-2.8B-Splice (`16.65x` KV)** | Delta |
 |---|---|---:|---:|---:|---:|
