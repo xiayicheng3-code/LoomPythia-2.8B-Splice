@@ -17,9 +17,12 @@
   - **4-Domain Mean (`t >= 128`):** `1.5434` (PPL `4.68`) vs. `1.5397` Full LoomPythia-2.8B and `1.8545` SWA-128 (**`98.8%`** gap recovered; ClimbMix `88.9%`, FineMath-3+ `88.5%`, CodeParrot-clean `80.4%`, Cosmopedia-v2 `140.2%`).
   - **Passkey Retrieval (needle in chunk 0, strictly outside SWA-128):** **`100.0%`** at `T = 1024` (`NLL = 0.101`, beating Full `0.123`) and **`93.8%`** at `T = 2048` (`NLL = 0.267`).
 - **15.9x Training Throughput Acceleration:** Correctness-gated kernel optimization on 1x H100 80GB SXM5 (`410 -> 6,501 tok/s`, `$40.92 -> $2.58` per `20M` tokens, `|dLoss| = 0.0018`, `min_grad_cos = 0.9991`).
+- **98.6% 0-Shot Downstream Retention (`39,160` Examples, BF16):** Across 8 standard 0-shot benchmarks (`PIQA`, `HellaSwag`, `WinoGrande`, `ARC-Easy/Challenge`, `BoolQ`, `LAMBADA`, `MMLU`), Splice achieves **`58.34%`** mean vs. `59.18%` Full LoomPythia (`-0.85%`; beating Base on WinoGrande `+1.66%` and MMLU `+0.60%`, within `1%` on BoolQ `-0.40%`, PIQA `-0.54%`, LAMBADA `-0.95%`).
+- **`T = 4096 / 8192` Extrapolation (Raw `s = 1` & Proper YaRN):** With RoPE scaling OFF (`s = 1`), Splice maintains **`100.0%` passkey at `4K`** (`loss 1.3681`) and **`93.8%` at `8K`** (`loss 1.4319`) where Base collapses (`68.8% -> 0.0%`, `loss 1.5891 -> 1.8448`). Under proper partial-RoPE YaRN (`s = 2 / 4`, `full_attn` `mscale`), Splice matches Base closely at `4x` context (`T = 8192`: `loss 1.4036` vs. `1.3874`, `100.0%` passkey at `3.4x` lower NLL `0.066` vs. `0.226`).
 - **Fused All-Groups Tensor-Core Triton SRAM Decode:** Zero HBM materialization of global K/V, exact FP32-level parity (`cos = 1.000000`, `max|dLSE| <= 1e-5`, `100.0%` 32-layer CUDA argmax match), running **1.56x–1.76x faster** than Base LoomPythia MHA at long context or batched decode (`B * T > 4,096`) on NVIDIA L4 while using `10x–17x` less KV VRAM.
 
 ![Held-out T=2048 long-range loss and WSD recovery trajectory](figures/splice_t2048_recovery.png)
+![Standard 0-shot benchmarks and T=4096/8192 extrapolation (Raw vs. Proper YaRN)](figures/splice_0shot_and_longctx.png)
 
 ---
 

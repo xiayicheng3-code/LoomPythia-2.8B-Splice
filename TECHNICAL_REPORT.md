@@ -110,13 +110,58 @@ A 5-digit passkey is placed inside chunk 0 (`positions 0..127`) and queried at t
 | **`T = 1024`** Exact Acc (Mean NLL) | `100.0%` (`0.123`) | `0.0%` (`8.791`) | `96.9%` (`0.156`) | `100.0%` (`0.077`) | **`100.0%` (`0.101`)** |
 | **`T = 2048`** Exact Acc (Mean NLL) | `100.0%` (`0.135`) | `0.0%` (`9.171`) | `78.1%` (`0.584`) | `96.9%` (`0.220`) | **`93.8%` (`0.267`)** |
 
+### 4.3 Standard 0-Shot Downstream Benchmarks (`39,160` Examples, BF16)
+
+Evaluated head-to-head via `lm-evaluation-harness` (`v0.4.13`, `bfloat16`, zero-shot; right-padding batch exactness verified at `max|dLogit| = 0.227` vs. `batch_size = 1`):
+
+![Standard 0-shot downstream benchmarks and T=4096/8192 extrapolation (Raw vs. Proper YaRN)](figures/splice_0shot_and_longctx.png)
+
+*Figure 2: (Left) Head-to-head 0-shot accuracy across 8 standard downstream benchmarks (`39,160` examples, BF16). (Right) Held-out `t >= 128` loss and chunk-0 passkey retrieval at `T = 4096` and `T = 8192` under raw RoPE (`s = 1`) and proper partial-RoPE YaRN (`s = 2 / 4`).*
+
+| Benchmark (`0-shot`, BF16) | Metric | Examples | Full LoomPythia-2.8B (`1x` KV) | **LoomPythia-2.8B-Splice (`16.65x` KV)** | Delta |
+|---|---|---:|---:|---:|---:|
+| **PIQA** | `acc_norm` | `1,838` | `74.97%` ± `1.01%` | `74.43%` ± `1.02%` | `-0.54%` |
+| **HellaSwag** | `acc_norm` | `10,042` | `65.88%` ± `0.47%` | `63.83%` ± `0.48%` | `-2.05%` |
+| **WinoGrande** | `acc` | `1,267` | `63.69%` ± `1.35%` | **`65.35%`** ± `1.34%` | **`+1.66%`** |
+| **ARC-Easy** | `acc_norm` | `2,376` | `63.34%` ± `0.99%` | `60.56%` ± `1.00%` | `-2.78%` |
+| **ARC-Challenge** | `acc_norm` | `1,172` | `36.43%` ± `1.41%` | `34.13%` ± `1.39%` | `-2.30%` |
+| **BoolQ** | `acc` | `3,270` | `65.72%` ± `0.83%` | `65.32%` ± `0.83%` | `-0.40%` |
+| **LAMBADA (OpenAI)** | `acc` | `5,153` | `71.94%` ± `0.63%` | `70.99%` ± `0.63%` | `-0.95%` |
+| **MMLU (0-shot, 57 subj.)** | `acc` | `14,042` | `31.48%` ± `0.39%` | **`32.08%`** ± `0.39%` | **`+0.60%`** |
+| **8-Task Mean** | mean | **`39,160`** | **`59.18%`** | **`58.34%`** (`98.6%` retained) | **`-0.85%`** |
+
+Across all 8 benchmarks, `LoomPythia-2.8B-Splice` retains **`98.6%`** of Base's mean accuracy (`-0.85%` absolute), improves on **WinoGrande (`+1.66%`)** and **MMLU (`+0.60%`)**, and stays within `1%` on **BoolQ (`-0.40%`)**, **PIQA (`-0.54%`)**, and **LAMBADA (`-0.95%`)**. Notably, the `-2.0%` to `-2.8%` drops appear on short-context multiple-choice tasks (`HellaSwag`, `ARC-Easy`, `ARC-Challenge`) whose prompts mostly stay below `W = 128` (exact local MHA), indicating modest distribution shift from the 30M-token continued pre-training mixture rather than global KV compression loss.
+
+### 4.4 Long-Context Extrapolation (`T = 4096` and `T = 8192`: Raw RoPE vs. Proper YaRN)
+
+We evaluate strictly non-overlapping held-out single-document sequences from ClimbMix and CodeParrot-clean (`n = 32` at `T = 4096`, `n = 16` at `T = 8192`) and chunk-0 passkey retrieval (`n = 32` at `T = 2048/4096`, `n = 16` at `T = 8192`) under two regimes:
+1. **Raw RoPE (`s = 1`, `base_timescale = 10,000`):** No inference-time RoPE modification (zero short-context penalty).
+2. **Proper Partial-RoPE YaRN (Peng et al., ICLR 2024; `dim = 20`, `L_orig = 2048`, `beta_fast = 32`, `beta_slow = 1`):** Keeps high-frequency pairs `0..2` unstretched, linearly ramps pairs `3..6`, and interpolates low-frequency pairs `7..9` by `1/s`, with a pilot-verified `full_attn` temperature multiplier (`q_norm * mscale^2`, where `mscale = 0.1 ln(s) + 1`, outperforming `rope_only` by `-0.036` nats on `[2k–4k]` in a `T = 4096` pilot).
+
+| Context & RoPE Regime | Model | `loss (t >= 128)` (PPL) | `[2k–4k]` Loss | `[4k–8k]` Loss | Passkey Exact | Passkey NLL |
+|---|---|---:|---:|---:|---:|---:|
+| **`T = 2048` Raw (`s = 1`)** | Full LoomPythia-2.8B (`1x`) | — | — | — | `100.0%` | `0.151` |
+| **`T = 2048` Raw (`s = 1`)** | **Splice (`16.65x` KV)** | — | — | — | **`100.0%`** | **`0.085`** |
+| **`T = 4096` Raw (`s = 1`)** | Full LoomPythia-2.8B (`1x`) | `1.5891` (`4.90`) | `1.6749` | — | `68.8%` | `1.246` |
+| **`T = 4096` Raw (`s = 1`)** | **Splice (`16.65x` KV)** | **`1.3681`** (`3.93`) | **`1.3140`** | — | **`100.0%`** | **`0.081`** |
+| **`T = 4096` YaRN (`s = 2`)** | Full LoomPythia-2.8B (`1x`) | `1.4208` (`4.14`) | `1.3411` | — | `100.0%` | `0.172` |
+| **`T = 4096` YaRN (`s = 2`)** | **Splice (`16.65x` KV)** | **`1.3547`** (`3.88`) | **`1.2835`** | — | **`100.0%`** | **`0.086`** |
+| **`T = 8192` Raw (`s = 1`)** | Full LoomPythia-2.8B (`1x`) | `1.8448` (`6.33`) | `1.6772` | `2.0656` | `0.0%` | `5.261` |
+| **`T = 8192` Raw (`s = 1`)** | **Splice (`16.65x` KV)** | **`1.4319`** (`4.19`) | **`1.3808`** | **`1.4381`** | **`93.8%`** | **`0.167`** |
+| **`T = 8192` YaRN (`s = 4`)** | Full LoomPythia-2.8B (`1x`) | **`1.3874`** (`4.00`) | `1.3910` | **`1.2972`** | `100.0%` | `0.226` |
+| **`T = 8192` YaRN (`s = 4`)** | **Splice (`16.65x` KV)** | `1.4036` (`4.07`) | **`1.3666`** | `1.3793` | **`100.0%`** | **`0.066`** |
+
+Two findings stand out:
+- **Without YaRN (`s = 1`):** Full LoomPythia-2.8B degrades past `2K` (`68.8%` at `4K`, collapsing to `0.0%` passkey and `2.0656` `[4k–8k]` loss at `8K`), whereas `LoomPythia-2.8B-Splice` retains **`100.0%` passkey at `4K`** (`NLL 0.081`) and **`93.8%` at `8K`** (`NLL 0.167`, `[4k–8k]` loss `1.4381`) with zero RoPE scaling and zero short-context YaRN tax.
+- **With proper YaRN (`s = 2 / 4`):** Both models extrapolate cleanly (dramatically outperforming naive NTK base scaling, which scored `1.5110` on Base at `T = 8192`). At `T = 8192` (`4x` training length), `16.65x`-compressed Splice tracks Full 32-head MHA within **`+0.016` nats** (`1.4036` vs. `1.3874`, PPL `4.07` vs. `4.00`) while achieving **`100.0%` passkey at `3.4x` lower NLL** (`0.066` vs. `0.226`).
+
 ---
 
 ## 5. Systems & Kernel Engineering: 15.9x Training Speedup and Fused Triton SRAM Decode
 
 ![H100 training kernel speedup and NVIDIA L4 32-layer decode latency crossover](figures/splice_kernels_and_decode.png)
 
-*Figure 2: (Left) Correctness-gated training throughput scaling on 1x H100 80GB SXM5 (`T = 2048`, full `2.8B` unfrozen). (Right) Real 32-layer attention + TPA writer decode latency on NVIDIA L4 without KV pre-expansion, crossing Base LoomPythia MHA at `B * T = 4,096`.*
+*Figure 3: (Left) Correctness-gated training throughput scaling on 1x H100 80GB SXM5 (`T = 2048`, full `2.8B` unfrozen). (Right) Real 32-layer attention + TPA writer decode latency on NVIDIA L4 without KV pre-expansion, crossing Base LoomPythia MHA at `B * T = 4,096`.*
 
 ### 5.1 Training Kernel Refinement (H100 80GB SXM5, `T = 2048`)
 
@@ -157,8 +202,8 @@ For latency-critical CPU or short-context `B = 1` serving, `LoomPythiaTPACache` 
 
 ## 6. Limitations and Scope
 
-1. **Context length boundary (`T = 2048`):** All continued pre-training and held-out evaluations were run up to `T = 2048` with standard base-10000 RoPE; extrapolation beyond `T = 2048` (e.g., `T = 4096+` with YaRN/NTK scaling) has not yet been evaluated.
-2. **Downstream zero-shot benchmarks:** Evaluation to date covers four-domain single-document held-out language modeling (`ClimbMix`, `FineMath-3+`, `CodeParrot-clean`, `Cosmopedia-v2`) and synthetic passkey retrieval; standard zero-shot suites (HellaSwag, ARC, MMLU, GSM8K) remain to be benchmarked.
+1. **Extrapolation past `T = 8192`:** Zero-shot extrapolation has been verified up to `T = 8192` (`4x` training length) under both raw RoPE (`s = 1`) and proper partial-RoPE YaRN (`s = 2 / 4`), where Splice trails Full MHA by `+0.016` nats overall (`+0.082` nats on `[4k–8k]`); ultra-long regimes (`T = 16384+`) and native `T >= 4096` continued pre-training remain future work.
+2. **Modest short-context commonsense drift (`-0.85%` 8-task mean):** Across 8 standard 0-shot benchmarks (`39,160` examples), Splice retains `98.6%` of Base accuracy (`58.34%` vs. `59.18%`), with small drops concentrated on short-context `ARC` and `HellaSwag` (`-2.05%` to `-2.78%`) attributable to the `30M`-token four-domain CPT mix rather than global KV compression. Generative math/reasoning benchmarks (e.g., GSM8K, HumanEval) remain to be added.
 3. **Eager Python backbone overhead at `B = 1`:** While the 32-layer Triton global attention kernel totals only `~5 ms` at `B = 1, T = 2048`, eager HuggingFace PyTorch execution of LoomPythia's 32 layers is still Python-dispatch bound (`~237 ms/tok` on L4); CUDA-graph capture or a compiled C++/vLLM decode engine is needed to realize full end-to-end single-stream speedups.
 4. **Cosmopedia-v2 domain shift:** The `98.8%` four-domain mean recovery includes domain-adaptation gains on Cosmopedia-v2 (`140.2%`); on the three non-synthetic domains, pure compression recovery is `80.4%–88.9%`.
 
@@ -173,4 +218,5 @@ LoomPythia-2.8B-Splice synthesizes ideas from several foundational works on bloc
 - **The Recurrent Transformer:** Costin-Andrei Oncescu, Depen Morwani, Samy Jelassi, Alexandru Meterez, Mujin Kwun, and Sham Kakade. *The Recurrent Transformer: Greater Effective Depth and Efficient Decoding.* [arXiv:2604.21215](https://arxiv.org/abs/2604.21215). Introduces writing growing per-token persistent KV caches from deeper/post-computation hidden states (with local/temporary KV breaking circular dependency, plus blockwise chunk recurrence to trade off recurrent depth and parallel training speed).
 - **YOCO (You Only Cache Once):** Yutao Sun, Li Dong, Yi Zhu, Shaohan Huang, Wenhui Wang, Shuming Ma, Quanlu Zhang, Jianyong Wang, and Furu Wei. *You Only Cache Once: Decoder-Decoder Architectures for Language Models.* NeurIPS 2024, [arXiv:2405.05254](https://arxiv.org/abs/2405.05254). Introduces encoding a single global KV cache once from a self-decoder and reusing it across subsequent decoder layers.
 - **HySparse & HySparse2:** Yizhao Gao, Jianyu Wei et al., *HySparse: A Hybrid Sparse Attention Architecture with Oracle Token Selection and KV Cache Sharing* ([arXiv:2602.03560](https://arxiv.org/abs/2602.03560)), and Jianyu Wei, Yizhao Gao et al., *HySparse2: Hybrid Sparse Attention with Two-Level KV Sharing* ([arXiv:2609.26368](https://arxiv.org/abs/2609.26368)). Demonstrate two-level KV sharing and YOCO-style bridging between sliding-window local layers and global KV caches.
+- **YaRN:** Bowen Peng, Jeffrey Quesnelle, Honglu Fan, and Enrico Shippole. *YaRN: Efficient Context Window Extension of Large Language Models.* ICLR 2024, [arXiv:2309.00071](https://arxiv.org/abs/2309.00071). Provides the frequency-band ramp and attention temperature (`mscale`) formulation used in Section 4.4.
 
